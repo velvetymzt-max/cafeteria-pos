@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de impresora - Cafetería</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; margin: 0; padding: 16px; background: #f6f5f1; color: #2c2c2a; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 4px 0 12px; color: #5f5e5a; }
+  button { display: block; width: 100%; padding: 16px; margin: 10px 0; font-size: 18px; border: 0; border-radius: 10px; background: #0f6e56; color: #fff; }
+  button.sec { background: #534ab7; }
+  button:disabled { background: #b4b2a9; }
+  #estado { font-weight: bold; margin: 12px 0; }
+  #log { background: #fff; border: 1px solid #d3d1c7; border-radius: 8px; padding: 10px; font: 13px monospace; white-space: pre-wrap; min-height: 120px; max-height: 320px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Prueba de impresora</h1>
+<p>Impresora GOOJPRT PT-210 por Bluetooth. Usar en Chrome, con Bluetooth y ubicación encendidos, y la impresora prendida.</p>
+
+<button id="btnConectar">1. Conectar impresora</button>
+<div id="estado">Sin conectar</div>
+<button id="btnTexto" disabled>2. Imprimir texto simple</button>
+<button id="btnAcentos850" class="sec" disabled>3. Prueba de acentos (tabla A)</button>
+<button id="btnAcentos437" class="sec" disabled>4. Prueba de acentos (tabla B)</button>
+<button id="btnTicket" disabled>5. Imprimir ticket de ejemplo</button>
+
+<p>Registro (si algo falla, toma captura de esto):</p>
+<div id="log"></div>
+
+<script>
+const SERVICIOS = [
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000ff00-0000-1000-8000-00805f9b34fb',
+  '000018f0-0000-1000-8000-00805f9b34fb',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '0000ffe0-0000-1000-8000-00805f9b34fb'
+];
+let caracteristica = null;
+let dispositivo = null;
+
+const logEl = document.getElementById('log');
+function log(m) { logEl.textContent += m + '\n'; logEl.scrollTop = logEl.scrollHeight; }
+function estado(m) { document.getElementById('estado').textContent = m; }
+function habilitar(on) { ['btnTexto','btnAcentos850','btnAcentos437','btnTicket'].forEach(id => document.getElementById(id).disabled = !on); }
+
+const ESC = 0x1B, GS = 0x1D, FS = 0x1C, LF = 0x0A;
+const CMD = {
+  init: [ESC, 0x40],
+  sinChino: [FS, 0x2E],
+  tabla: n => [ESC, 0x74, n],
+  centro: [ESC, 0x61, 1],
+  izquierda: [ESC, 0x61, 0],
+  negrita: on => [ESC, 0x45, on ? 1 : 0],
+  tamano: n => [GS, 0x21, n],
+  avanzar: n => [ESC, 0x64, n]
+};
+
+const MAPA = { 'á':0xA0,'é':0x82,'í':0xA1,'ó':0xA2,'ú':0xA3,'ñ':0xA4,'Ñ':0xA5,'ü':0x81,'Ü':0x9A,'¿':0xA8,'¡':0xAD };
+const MAYUS_850 = { 'Á':0xB5,'É':0x90,'Í':0xD6,'Ó':0xE0,'Ú':0xE9 };
+const MAYUS_437 = { 'É':0x90 };
+function texto(s, tabla) {
+  const out = [];
+  for (const ch of s) {
+    const c = ch.charCodeAt(0);
+    if (c < 128) { out.push(c); continue; }
+    if (MAPA[ch] !== undefined) { out.push(MAPA[ch]); continue; }
+    const extra = tabla === 850 ? MAYUS_850 : MAYUS_437;
+    if (extra[ch] !== undefined) { out.push(extra[ch]); continue; }
+    out.push(0x3F);
+  }
+  return out;
+}
+const linea = (s, tabla) => texto(s, tabla).concat([LF]);
+
+async function enviar(bytes) {
+  if (!caracteristica) { log('No hay impresora conectada.'); return; }
+  const datos = new Uint8Array(bytes);
+  const TAM = 100;
+  for (let i = 0; i < datos.length; i += TAM) {
+    const trozo = datos.slice(i, i + TAM);
+    if (caracteristica.properties.writeWithoutResponse) await caracteristica.writeValueWithoutResponse(trozo);
+    else await caracteristica.writeValue(trozo);
+    await new Promise(r => setTimeout(r, 40));
+  }
+  log('Enviados ' + datos.length + ' bytes.');
+}
+
+document.getElementById('btnConectar').onclick = async () => {
+  try {
+    if (!navigator.bluetooth) { log('Este navegador no tiene Web Bluetooth. Usa Chrome en Android o Windows.'); return; }
+    estado('Buscando...');
+    dispositivo = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICIOS });
+    log('Elegido: ' + (dispositivo.name || '(sin nombre)'));
+    dispositivo.addEventListener('gattserverdisconnected', () => { estado('Desconectada'); habilitar(false); log('La impresora se desconectó.'); });
+    const servidor = await dispositivo.gatt.connect();
+    log('Conectado. Revisando servicios...');
+    const servicios = await servidor.getPrimaryServices();
+    for (const s of servicios) {
+      log('Servicio: ' + s.uuid);
+      const cars = await s.getCharacteristics();
+      for (const c of cars) {
+        const p = c.properties;
+        log('  Caract.: ' + c.uuid + (p.write ? ' [write]' : '') + (p.writeWithoutResponse ? ' [writeNoResp]' : ''));
+        if (!caracteristica && (p.write || p.writeWithoutResponse)) caracteristica = c;
+      }
+    }
+    if (caracteristica) { estado('Conectada: ' + (dispositivo.name || '')); habilitar(true); log('Usaré: ' + caracteristica.uuid); }
+    else { estado('Conectada, pero sin canal para imprimir'); log('No encontré un canal de escritura. Manda captura de este registro.'); }
+  } catch (e) { estado('Error al conectar'); log('Error: ' + e.message); }
+};
+
+document.getElementById('btnTexto').onclick = () => enviar([].concat(
+  CMD.init, CMD.centro, linea('PRUEBA DE IMPRESION', 0), linea('Cafeteria - texto simple', 0),
+  CMD.izquierda, linea('1234567890 ABCDEFG xyz', 0), linea(new Date().toLocaleString('es-MX'), 0), CMD.avanzar(4)));
+
+function pruebaAcentos(n, tabla, nombre) {
+  return [].concat(CMD.init, CMD.sinChino, CMD.tabla(n), CMD.centro, linea(nombre, tabla), CMD.izquierda,
+    linea('minusculas: á é í ó ú ñ ü', tabla), linea('MAYUSCULAS: Á É Í Ó Ú Ñ Ü', tabla),
+    linea('¿Café? ¡Gracias! Año, niño', tabla), CMD.avanzar(4));
+}
+document.getElementById('btnAcentos850').onclick = () => enviar(pruebaAcentos(2, 850, 'TABLA A (850)'));
+document.getElementById('btnAcentos437').onclick = () => enviar(pruebaAcentos(0, 437, 'TABLA B (437)'));
+
+document.getElementById('btnTicket').onclick = () => {
+  const t = 850;
+  enviar([].concat(
+    CMD.init, CMD.sinChino, CMD.tabla(2), CMD.centro, CMD.tamano(0x11), CMD.negrita(true), linea('CAFETERIA', t),
+    CMD.tamano(0), CMD.negrita(false), linea('Ticket de prueba', t), linea(new Date().toLocaleString('es-MX'), t),
+    linea('--------------------------------', t), CMD.izquierda,
+    linea('1 Café americano grande   $45.00', t),
+    linea('1 Capuchino chico         $40.00', t),
+    linea('  + extra de leche        $10.00', t),
+    linea('--------------------------------', t),
+    CMD.negrita(true), linea('TOTAL                     $95.00', t), CMD.negrita(false),
+    linea('Pago: efectivo', t), CMD.centro, linea('¡Gracias por su compra!', t), CMD.avanzar(5)));
+};
+</script>
+</body>
+</html>
