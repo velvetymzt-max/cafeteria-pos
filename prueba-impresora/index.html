@@ -25,6 +25,9 @@
 <button id="btnAcentos850" class="sec" disabled>3. Prueba de acentos (tabla A)</button>
 <button id="btnAcentos437" class="sec" disabled>4. Prueba de acentos (tabla B)</button>
 <button id="btnTicket" disabled>5. Imprimir ticket de ejemplo</button>
+<p><b>Pruebas nuevas de acentos:</b></p>
+<button id="btnGBK" class="sec" disabled>6. Acentos modo chino (GBK)</button>
+<button id="btnImagen" disabled>7. Ticket como imagen</button>
 
 <p>Registro (si algo falla, toma captura de esto):</p>
 <div id="log"></div>
@@ -43,7 +46,7 @@ let dispositivo = null;
 const logEl = document.getElementById('log');
 function log(m) { logEl.textContent += m + '\n'; logEl.scrollTop = logEl.scrollHeight; }
 function estado(m) { document.getElementById('estado').textContent = m; }
-function habilitar(on) { ['btnTexto','btnAcentos850','btnAcentos437','btnTicket'].forEach(id => document.getElementById(id).disabled = !on); }
+function habilitar(on) { ['btnTexto','btnAcentos850','btnAcentos437','btnTicket','btnGBK','btnImagen'].forEach(id => document.getElementById(id).disabled = !on); }
 
 const ESC = 0x1B, GS = 0x1D, FS = 0x1C, LF = 0x0A;
 const CMD = {
@@ -122,6 +125,82 @@ function pruebaAcentos(n, tabla, nombre) {
 }
 document.getElementById('btnAcentos850').onclick = () => enviar(pruebaAcentos(2, 850, 'TABLA A (850)'));
 document.getElementById('btnAcentos437').onclick = () => enviar(pruebaAcentos(0, 437, 'TABLA B (437)'));
+
+const GBK = { 'á':[0xA8,0xA2],'é':[0xA8,0xA6],'í':[0xA8,0xAA],'ó':[0xA8,0xAE],'ú':[0xA8,0xB2],'ü':[0xA8,0xB9] };
+function textoGBK(s) {
+  const out = [];
+  for (const ch of s) {
+    const c = ch.charCodeAt(0);
+    if (c < 128) out.push(c);
+    else if (GBK[ch]) out.push(...GBK[ch]);
+    else out.push(0x3F);
+  }
+  return out.concat([LF]);
+}
+document.getElementById('btnGBK').onclick = () => enviar([].concat(
+  CMD.init, CMD.centro, textoGBK('MODO CHINO (GBK)'), CMD.izquierda,
+  textoGBK('minusculas: á é í ó ú ü'), textoGBK('Cafe con á: Café americano'),
+  textoGBK('(ñ, ¿ y ¡ no existen aqui: salen ?)'), textoGBK('niño ¿Café? ¡Gracias!'), CMD.avanzar(4)));
+
+function lineasAImagen(lineas) {
+  const ANCHO = 384;
+  const alto = lineas.reduce((a, l) => a + l.alto, 0) + 10;
+  const cv = document.createElement('canvas');
+  cv.width = ANCHO; cv.height = alto;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, ANCHO, alto);
+  g.fillStyle = '#000'; g.textBaseline = 'top';
+  let y = 4;
+  for (const l of lineas) {
+    g.font = (l.negrita ? 'bold ' : '') + l.tam + 'px Arial, sans-serif';
+    if (l.centro) { g.textAlign = 'center'; g.fillText(l.t, ANCHO / 2, y); }
+    else {
+      g.textAlign = 'left'; g.fillText(l.t, 4, y);
+      if (l.der) { g.textAlign = 'right'; g.fillText(l.der, ANCHO - 4, y); }
+    }
+    y += l.alto;
+  }
+  const px = g.getImageData(0, 0, ANCHO, alto).data;
+  const bpr = ANCHO / 8;
+  const salida = [];
+  const BANDA = 48;
+  for (let y0 = 0; y0 < alto; y0 += BANDA) {
+    const filas = Math.min(BANDA, alto - y0);
+    salida.push(GS, 0x76, 0x30, 0x00, bpr & 0xFF, bpr >> 8, filas & 0xFF, filas >> 8);
+    for (let yy = y0; yy < y0 + filas; yy++) {
+      for (let bx = 0; bx < bpr; bx++) {
+        let byte = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const i = (yy * ANCHO + bx * 8 + bit) * 4;
+          if (px[i] < 128) byte |= (0x80 >> bit);
+        }
+        salida.push(byte);
+      }
+    }
+  }
+  return salida;
+}
+document.getElementById('btnImagen').onclick = async () => {
+  const L = (t, o = {}) => Object.assign({ t, tam: 22, alto: 30 }, o);
+  const img = lineasAImagen([
+    L('CAFETERÍA', { tam: 34, alto: 44, negrita: true, centro: true }),
+    L('Ticket de prueba (imagen)', { centro: true }),
+    L(new Date().toLocaleString('es-MX'), { centro: true }),
+    L('-------------------------------------------', { tam: 16, alto: 20 }),
+    L('1 Café americano grande', { der: '$45.00' }),
+    L('1 Capuchino chico', { der: '$40.00' }),
+    L('   + extra de leche', { der: '$10.00' }),
+    L('1 Té chai con piña', { der: '$38.00' }),
+    L('-------------------------------------------', { tam: 16, alto: 20 }),
+    L('TOTAL', { der: '$133.00', negrita: true, tam: 26, alto: 34 }),
+    L('Pago: efectivo'),
+    L('Atendió: Ñoño Pérez'),
+    L('¿Todo bien? ¡Gracias por su compra!', { centro: true, tam: 20 })
+  ]);
+  const t0 = Date.now();
+  await enviar([].concat(CMD.init, img, CMD.avanzar(4)));
+  log('Imagen enviada en ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+};
 
 document.getElementById('btnTicket').onclick = () => {
   const t = 850;
