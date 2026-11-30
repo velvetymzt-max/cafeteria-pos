@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#8a5a44">
+<title>Velvety - Caja</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca">Velvety <span>caja</span></div>
+  <div class="acciones">
+    <span id="estadoImpresora" class="chip">Sin impresora</span>
+    <button id="btnImpresora" class="btn chico">Conectar impresora</button>
+    <button id="btnReimprimir" class="btn chico claro" disabled>Reimprimir último</button>
+    <button id="btnHoy" class="btn chico claro">Ventas de hoy</button>
+  </div>
+</header>
+
+<main class="principal">
+  <section class="catalogo">
+    <nav id="categorias" class="categorias"></nav>
+    <div id="productos" class="productos"></div>
+  </section>
+  <aside class="pedido" id="panelPedido">
+    <h2>Pedido</h2>
+    <div id="lineas" class="lineas"></div>
+    <div class="total-pedido">Total <strong id="totalPedido">$0.00</strong></div>
+    <button id="btnCobrar" class="btn grande" disabled>Cobrar</button>
+    <button id="btnVaciar" class="btn claro" disabled>Vaciar pedido</button>
+  </aside>
+</main>
+
+<button id="btnVerPedido" class="ver-pedido">Ver pedido <span id="resumenMovil">$0.00</span></button>
+
+<div id="modal" class="modal oculto"><div class="caja-modal" id="contenidoModal"></div></div>
+<div id="aviso" class="aviso oculto"></div>
+
+<script src="js/menu.js"></script>
+<script src="js/impresora.js"></script>
+<script src="js/ticket.js"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
