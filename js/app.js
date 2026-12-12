@@ -113,6 +113,10 @@
         return '<button data-v="' + e.id + '" class="' + (sel.extras.indexOf(e.id) >= 0 ? 'sel' : '') + '">' + esc(e.nombre) + '<small>' + (e.precio ? '+' + dinero(e.precio) : 'sin costo') + '</small></button>';
       }).join('') + '</div><div id="mTipos"></div>';
     }
+    if (p.precioEditable) {
+      var precioIni = previo ? previo.precio : p.precios[sel.tamano];
+      h += '<h4>Precio (se puede cambiar)</h4><input id="mPrecio" class="campo" type="number" inputmode="decimal" min="0" step="1" value="' + precioIni + '">';
+    }
     h += '<h4>Nota (opcional)</h4><textarea id="mNota" class="campo" maxlength="80" placeholder="Ej. que no esté muy caliente">' + (previo && previo.nota ? esc(previo.nota) : '') + '</textarea>';
     if (!varios) h += '<h4>Cantidad</h4><div class="cantidad"><button id="mMenos">-</button><span id="mCant">' + sel.cantidad + '</span><button id="mMas">+</button></div>';
     h += '<div class="error" id="mError"></div>';
@@ -181,9 +185,14 @@
       if (p.opcion && !sel.opcion) { $('mError').textContent = 'Elige el ' + p.opcion.nombre.toLowerCase() + '.'; return; }
       var faltaTipo = extrasConTipo().filter(function (e) { return !sel.tipos[e.id]; })[0];
       if (faltaTipo) { $('mError').textContent = 'Elige el tipo de ' + faltaTipo.nombre.toLowerCase() + '.'; return; }
+      var precio = p.precios[sel.tamano];
+      if (p.precioEditable) {
+        precio = parseFloat($('mPrecio').value);
+        if (!(precio > 0)) { $('mError').textContent = 'Escribe el precio.'; return; }
+      }
       var item = {
         pid: p.id, nombre: p.nombre, tamano: sel.tamano, tamanoTexto: TAMANOS[sel.tamano],
-        opcion: sel.opcion, precio: p.precios[sel.tamano], cantidad: sel.cantidad,
+        opcion: sel.opcion, precio: precio, cantidad: sel.cantidad,
         extras: extrasElegidos()
           .map(function (e) {
             var t = sel.tipos[e.id];

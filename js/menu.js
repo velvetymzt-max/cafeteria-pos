@@ -73,6 +73,12 @@ var MENU = {
       { id: 'galleta', nombre: 'Galleta', precios: { u: 65 }, opcion: { nombre: 'Sabor', valores: SABORES_GALLETA, varios: true } },
       { id: 'brownie', nombre: 'Brownie', precios: { u: 65 } },
       { id: 'cheesecake', nombre: 'Rebanada de cheesecake vasco', corto: 'Cheesecake vasco', precios: { u: 95 } }
+    ] },
+    // A prueba (Armando 11-dic-2026): precio aún no definido; se puede cambiar al vender.
+    { id: 'gatote', nombre: 'Brownies (Gatote Gordo)', bebida: false, productos: [
+      { id: 'gg-clasico', nombre: 'Brownie Clásico', precios: { u: 65 }, precioEditable: true },
+      { id: 'gg-lotus', nombre: 'Brownie Lotus', precios: { u: 65 }, precioEditable: true },
+      { id: 'gg-nuez', nombre: 'Brownie Nuez', precios: { u: 65 }, precioEditable: true }
     ] }
   ],
   extras: [
