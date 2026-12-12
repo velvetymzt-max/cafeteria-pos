@@ -1,7 +1,7 @@
 // Guarda la app en el aparato para que funcione sin internet.
 // Al publicar cambios, subir VERSION para que los aparatos tomen la versión nueva.
-var VERSION = 'velvety-v9';
-var ARCHIVOS = ['./', 'index.html', 'css/app.css', 'js/menu.js', 'js/impresora.js', 'js/ticket.js', 'js/db.js', 'js/app.js',
+var VERSION = 'velvety-v10';
+var ARCHIVOS = ['./', 'index.html', 'css/app.css', 'js/menu.js', 'js/impresora.js', 'js/ticket.js', 'js/db.js', 'js/acceso.js', 'js/app.js',
   'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', function (e) {

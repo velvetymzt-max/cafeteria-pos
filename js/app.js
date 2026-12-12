@@ -254,7 +254,8 @@
 
   // ---------- Cobro ----------
   $('btnCobrar').onclick = function () {
-    var c = { entrega: 'barra', pago: 'efectivo' };
+    if (!Acceso.turno()) { aviso('No hay turno abierto.', 4000); return; }
+    var c ={ entrega: 'barra', pago: 'efectivo' };
     var sub = totalPedido();
     var h = '<h3>Cobrar</h3>' +
       '<h4>Nombre del cliente (opcional)</h4><input id="cNombre" class="campo" maxlength="20" placeholder="Para llamar el pedido">' +
@@ -302,6 +303,8 @@
       if (c.entrega === 'domicilio' && $('cEnvio').value === '') { $('cError').textContent = 'Escribe el costo de envío (puede ser 0).'; return; }
       var rec = parseFloat($('cRecibido').value) || 0;
       if (c.pago === 'efectivo' && rec < total()) { $('cError').textContent = 'Lo recibido es menor que el total.'; return; }
+      var turno = Acceso.turno(), quien = Acceso.usuario();
+      if (!turno) { $('cError').textContent = 'No hay turno abierto.'; return; }
       var ahora = new Date();
       var venta = {
         folio: BD.siguienteFolio(), fecha: ahora.toISOString(),
@@ -310,7 +313,7 @@
         items: estado.pedido, subtotal: sub, total: total(), pago: c.pago,
         pagoTexto: { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' }[c.pago],
         recibido: c.pago === 'efectivo' ? rec : null, cambio: c.pago === 'efectivo' ? rec - total() : null,
-        usuario: null
+        usuario: quien.nombre, usuarioId: quien.id, turno: turno.id
       };
       this.disabled = true;
       try { await BD.guardarVenta(venta); }
@@ -367,16 +370,25 @@
     var env = v.reduce(function (a, x) { return a + (x.envio || 0); }, 0);
     abrirModal('<h3>Ventas de hoy</h3><div class="resumen"><div><span>Ventas</span><span>' + v.length + '</span></div>' +
       '<div><span>Envíos</span><span>' + dinero(env) + '</span></div><div class="tot"><span>Total</span><span>' + dinero(tot) + '</span></div></div>' +
-      '<p style="color:#7a6a60">Los reportes completos y el corte de caja llegan en las partes 2 y 4.</p>' +
+      '<p style="color:#7a6a60">Los reportes completos llegan en la parte 4.</p>' +
       '<div class="pie-modal"><button class="btn" id="hCerrar">Cerrar</button></div>');
     $('hCerrar').onclick = cerrarModal;
   };
 
   $('modal').onclick = function (e) { if (e.target === $('modal')) cerrarModal(); };
 
+  // ---------- Usuario y turno (parte 2) ----------
+  $('btnSalir').onclick = function () { cerrarModal(); Acceso.salir(); };
+  $('btnCorte').onclick = function () { cerrarModal(); Acceso.corte(); };
+  $('btnUsuarios').onclick = function () { cerrarModal(); Acceso.usuarios(); };
   var recuperado = recuperarPedido();
   pintarCategorias(); pintarProductos(); pintarPedido();
-  if (recuperado) aviso('Se recuperó la orden que estaba en curso.', 4000);
+  Acceso.iniciar(function () {
+    var u = Acceso.usuario(), t = Acceso.turno();
+    $('chipUsuario').textContent = u ? u.nombre + (t ? ' · turno desde ' + t.horaTexto : '') : '';
+    $('btnUsuarios').classList.toggle('oculto', !(u && u.admin));
+    if (t && recuperado) { recuperado = false; aviso('Se recuperó la orden que estaba en curso.', 4000); }
+  });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();

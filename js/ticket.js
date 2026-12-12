@@ -3,7 +3,10 @@
 var Ticket = (function () {
   var ANCHO = 384, M = 6;
 
-  function dinero(n) { return '$' + Number(n).toFixed(2); }
+  function dinero(n) {
+    var p = Number(n).toFixed(2).split('.');
+    return '$' + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + p[1];
+  }
 
   // Cada renglón: { t, der, tam, negrita, centro, sangria, linea, espacio }
   function renglones(venta) {
@@ -59,8 +62,42 @@ var Ticket = (function () {
     return lineas;
   }
 
-  function dibujar(venta) {
-    var R = renglones(venta);
+  // Ticket del corte de turno (parte 2).
+  function renglonesCorte(t) {
+    var R = [], add = function (o) { R.push(o); }, c = t.corte;
+    add({ t: 'CORTE DE TURNO', tam: 30, negrita: true, centro: true });
+    add({ t: 'Velvety', tam: 24, negrita: true, centro: true });
+    add({ linea: true });
+    add({ t: 'Atendió: ' + t.usuario, tam: 22, negrita: true });
+    add({ t: 'Abrió: ' + t.inicioTexto, tam: 20 });
+    add({ t: 'Cerró: ' + t.finTexto, tam: 20 });
+    if (t.cerradoPor && t.cerradoPor !== t.usuario) add({ t: 'Corte hecho por: ' + t.cerradoPor, tam: 20 });
+    add({ linea: true });
+    add({ t: 'Ventas', der: String(c.ventas), tam: 22 });
+    add({ t: 'Productos', der: String(c.piezas), tam: 22 });
+    add({ t: 'Efectivo', der: dinero(c.efectivo), tam: 22, sangria: 12 });
+    add({ t: 'Tarjeta', der: dinero(c.tarjeta), tam: 22, sangria: 12 });
+    add({ t: 'Transferencia', der: dinero(c.transferencia), tam: 22, sangria: 12 });
+    add({ t: 'TOTAL VENDIDO', der: dinero(c.total), tam: 24, negrita: true });
+    if (c.envios) add({ t: '(incluye envíos ' + dinero(c.envios) + ')', tam: 19 });
+    add({ linea: true });
+    add({ t: 'EFECTIVO EN CAJA', tam: 22, negrita: true });
+    add({ t: 'Fondo inicial', der: dinero(t.fondo), tam: 22 });
+    add({ t: '+ Ventas en efectivo', der: dinero(c.efectivo), tam: 22 });
+    add({ t: 'Esperado', der: dinero(c.esperado), tam: 22, negrita: true });
+    add({ t: 'Contado', der: dinero(c.contado), tam: 22, negrita: true });
+    add({ t: textoDiferencia(c.diferencia), der: dinero(Math.abs(c.diferencia)), tam: 26, negrita: true });
+    add({ linea: true });
+    add({ espacio: 30 });
+    add({ t: 'Firma: ____________________', tam: 22 });
+    return R;
+  }
+  function textoDiferencia(d) { return Math.abs(d) < 0.005 ? 'Cuadra' : d > 0 ? 'Sobrante' : 'Faltante'; }
+
+  function dibujar(venta) { return pintar(renglones(venta)); }
+  function dibujarCorte(turno) { return pintar(renglonesCorte(turno)); }
+
+  function pintar(R) {
     var cv = document.createElement('canvas');
     cv.width = ANCHO;
     var g = cv.getContext('2d');
@@ -119,5 +156,5 @@ var Ticket = (function () {
     return new Uint8Array(salida);
   }
 
-  return { dibujar: dibujar, aComandos: aComandos, dinero: dinero };
+  return { dibujar: dibujar, dibujarCorte: dibujarCorte, textoDiferencia: textoDiferencia, aComandos: aComandos, dinero: dinero };
 })();
