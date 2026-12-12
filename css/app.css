@@ -57,6 +57,10 @@ button { font: inherit; cursor: pointer; }
 .cantidad { display: flex; align-items: center; gap: 12px; }
 .cantidad button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #d8c4b6; background: #fff; font-size: 22px; }
 .cantidad span { font-size: 22px; min-width: 30px; text-align: center; }
+.extra-sel { border: 1px solid #e3d5ca; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.extra-sel .opciones { margin-top: 8px; }
+.extra-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.extra-fila small { color: #6f5f55; }
 .campo { width: 100%; padding: 12px; font-size: 18px; border: 1px solid #d8c4b6; border-radius: 10px; }
 textarea.campo { font-size: 16px; min-height: 60px; }
 .pie-modal { display: flex; gap: 8px; margin-top: 16px; }
@@ -64,6 +68,7 @@ textarea.campo { font-size: 16px; min-height: 60px; }
 .resumen { background: #f8f3ef; border-radius: 10px; padding: 10px; margin-top: 12px; }
 .resumen div { display: flex; justify-content: space-between; padding: 2px 0; }
 .resumen .tot { font-size: 22px; font-weight: 700; }
+.resumen .cambio { font-size: 22px; font-weight: 700; }
 .error { color: #a32d2d; font-size: 14px; margin-top: 6px; min-height: 18px; }
 .vista-ticket { display: block; margin: 10px auto; border: 1px solid #ddd; max-width: 100%; }
 

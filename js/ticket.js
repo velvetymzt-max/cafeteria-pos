@@ -23,7 +23,8 @@ var Ticket = (function () {
       if (det) add({ t: det, tam: 22, negrita: true, sangria: 22 });
       if (it.cantidad > 1) add({ t: it.cantidad + ' x ' + dinero(it.precio), tam: 19, sangria: 22 });
       it.extras.forEach(function (e) {
-        add({ t: '+ ' + e.nombre, der: dinero(e.precio * it.cantidad), tam: 20, sangria: 22 });
+        var n = e.cantidad || 1;
+        add({ t: '+ ' + (n > 1 ? n + ' ' : '') + e.nombre, der: dinero(e.precio * n * it.cantidad), tam: 20, sangria: 22 });
       });
       if (it.nota) add({ t: '* ' + it.nota, tam: 20, sangria: 22, negrita: true });
       add({ espacio: 6 });
