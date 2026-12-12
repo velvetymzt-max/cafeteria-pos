@@ -1,6 +1,6 @@
 // Guarda la app en el aparato para que funcione sin internet.
 // Al publicar cambios, subir VERSION para que los aparatos tomen la versión nueva.
-var VERSION = 'velvety-v5';
+var VERSION = 'velvety-v6';
 var ARCHIVOS = ['./', 'index.html', 'css/app.css', 'js/menu.js', 'js/impresora.js', 'js/ticket.js', 'js/db.js', 'js/app.js',
   'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
 

@@ -58,6 +58,17 @@ var MENU = {
       { id: 'taro-latte', nombre: 'Taro latte', precios: cuatro(80, 90, 90, 110) },
       { id: 'matcha', nombre: 'Matcha latte', precios: cuatro(85, 95, 95, 115) }
     ] },
+    // Menú de temporada (foto de Armando 11-dic-2026).
+    { id: 'matcha-cat', nombre: 'Matcha', bebida: true, productos: [
+      { id: 'matcha-frio', nombre: 'Matcha latte', precios: frio(95, 115) },
+      { id: 'matcha-fresa', nombre: 'Matcha Fresa', precios: frio(110, 130) },
+      { id: 'matcha-coco', nombre: 'Matcha coco', precios: frio(110, 130) }
+    ] },
+    { id: 'invierno', nombre: 'Especiales de invierno', bebida: true, productos: [
+      { id: 'smores', nombre: "S'mores latte", precios: { c16: 110, f16: 110 } },
+      { id: 'cookie-latte', nombre: 'Cookie Butter Latte', precios: { c16: 105, f16: 105 } },
+      { id: 'cookie-matcha', nombre: 'Cookie Butter Matcha', precios: { c16: 105, f16: 105 } }
+    ] },
     { id: 'postres', nombre: 'Postres', bebida: false, productos: [
       { id: 'galleta', nombre: 'Galleta', precios: { u: 65 }, opcion: { nombre: 'Sabor', valores: SABORES_GALLETA, varios: true } },
       { id: 'brownie', nombre: 'Brownie', precios: { u: 65 } },
