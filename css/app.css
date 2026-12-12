@@ -61,6 +61,7 @@ button { font: inherit; cursor: pointer; }
 .extra-sel .opciones { margin-top: 8px; }
 .extra-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .extra-fila small { color: #6f5f55; }
+.extra-sel.activo { border-color: #8a5a44; background: #f8f3ef; font-weight: 600; }
 .campo { width: 100%; padding: 12px; font-size: 18px; border: 1px solid #d8c4b6; border-radius: 10px; }
 textarea.campo { font-size: 16px; min-height: 60px; }
 .pie-modal { display: flex; gap: 8px; margin-top: 16px; }

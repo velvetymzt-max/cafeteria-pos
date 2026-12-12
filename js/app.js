@@ -94,7 +94,16 @@
         return '<button data-v="' + k + '" class="' + (sel.tamano === k ? 'sel' : '') + '">' + TAMANOS[k] + '<small>' + dinero(p.precios[k]) + '</small></button>';
       }).join('') + '</div>';
     }
-    if (p.opcion) {
+    // Varios sabores a la vez (ej. galletas): un contador por sabor.
+    var varios = !!(p.opcion && p.opcion.varios);
+    var porSabor = {};
+    if (varios && previo) porSabor[previo.opcion] = previo.cantidad;
+    if (varios) {
+      h += '<h4>' + esc(p.opcion.nombre) + ' y cantidad</h4><div id="mSab">' + p.opcion.valores.map(function (v) {
+        return '<div class="extra-sel' + (porSabor[v] ? ' activo' : '') + '" data-sab="' + esc(v) + '"><div class="extra-fila"><span>' + esc(v) + '</span>' +
+          '<div class="cantidad"><button data-acc="menos">-</button><span>' + (porSabor[v] || 0) + '</span><button data-acc="mas">+</button></div></div></div>';
+      }).join('') + '</div>';
+    } else if (p.opcion) {
       h += '<h4>' + esc(p.opcion.nombre) + '</h4><div class="opciones" id="mOpc">' + p.opcion.valores.map(function (v) {
         return '<button data-v="' + esc(v) + '" class="' + (sel.opcion === v ? 'sel' : '') + '">' + esc(v) + '</button>';
       }).join('') + '</div>';
@@ -105,7 +114,7 @@
       }).join('') + '</div><div id="mTipos"></div>';
     }
     h += '<h4>Nota (opcional)</h4><textarea id="mNota" class="campo" maxlength="80" placeholder="Ej. que no esté muy caliente">' + (previo && previo.nota ? esc(previo.nota) : '') + '</textarea>';
-    h += '<h4>Cantidad</h4><div class="cantidad"><button id="mMenos">-</button><span id="mCant">' + sel.cantidad + '</span><button id="mMas">+</button></div>';
+    if (!varios) h += '<h4>Cantidad</h4><div class="cantidad"><button id="mMenos">-</button><span id="mCant">' + sel.cantidad + '</span><button id="mMas">+</button></div>';
     h += '<div class="error" id="mError"></div>';
     h += '<div class="pie-modal"><button class="btn claro" id="mCancelar">Cancelar</button><button class="btn verde" id="mAgregar">' + (previo ? 'Guardar cambios' : 'Agregar') + '</button></div>';
     abrirModal(h);
@@ -139,11 +148,36 @@
       else if (b.dataset.acc === 'menos' && sel.cant[id] > 1) { sel.cant[id]--; b.nextSibling.textContent = sel.cant[id]; }
       $('mError').textContent = '';
     };
-    $('mMenos').onclick = function () { if (sel.cantidad > 1) $('mCant').textContent = --sel.cantidad; };
-    $('mMas').onclick = function () { $('mCant').textContent = ++sel.cantidad; };
+    if (varios) $('mSab').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var v = b.closest('[data-sab]').dataset.sab, n = porSabor[v] || 0;
+      if (b.dataset.acc === 'mas') n++; else if (n > 0) n--;
+      porSabor[v] = n;
+      b.parentNode.querySelector('span').textContent = n;
+      b.closest('.extra-sel').classList.toggle('activo', n > 0);
+      $('mError').textContent = '';
+    };
+    else {
+      $('mMenos').onclick = function () { if (sel.cantidad > 1) $('mCant').textContent = --sel.cantidad; };
+      $('mMas').onclick = function () { $('mCant').textContent = ++sel.cantidad; };
+    }
     $('mCancelar').onclick = cerrarModal;
     $('mAgregar').onclick = function () {
       if (!sel.tamano) { $('mError').textContent = 'Elige el tamaño.'; return; }
+      if (varios) {
+        var elegidos = p.opcion.valores.filter(function (v) { return porSabor[v] > 0; });
+        if (!elegidos.length) { $('mError').textContent = 'Elige al menos un sabor.'; return; }
+        var nota = $('mNota').value.trim();
+        var nuevos = elegidos.map(function (v) {
+          return { pid: p.id, nombre: p.nombre, tamano: sel.tamano, tamanoTexto: TAMANOS[sel.tamano], opcion: v,
+            precio: p.precios[sel.tamano], cantidad: porSabor[v], extras: [], nota: nota };
+        });
+        if (previo) estado.pedido.splice.apply(estado.pedido, [indice, 1].concat(nuevos));
+        else estado.pedido.push.apply(estado.pedido, nuevos);
+        cerrarModal(); pintarPedido();
+        if (!previo) aviso('Agregado: ' + (p.corto || p.nombre), 1500);
+        return;
+      }
       if (p.opcion && !sel.opcion) { $('mError').textContent = 'Elige el ' + p.opcion.nombre.toLowerCase() + '.'; return; }
       var faltaTipo = extrasConTipo().filter(function (e) { return !sel.tipos[e.id]; })[0];
       if (faltaTipo) { $('mError').textContent = 'Elige el tipo de ' + faltaTipo.nombre.toLowerCase() + '.'; return; }

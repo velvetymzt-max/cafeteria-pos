@@ -59,7 +59,7 @@ var MENU = {
       { id: 'matcha', nombre: 'Matcha latte', precios: cuatro(85, 95, 95, 115) }
     ] },
     { id: 'postres', nombre: 'Postres', bebida: false, productos: [
-      { id: 'galleta', nombre: 'Galleta', precios: { u: 65 }, opcion: { nombre: 'Sabor', valores: SABORES_GALLETA } },
+      { id: 'galleta', nombre: 'Galleta', precios: { u: 65 }, opcion: { nombre: 'Sabor', valores: SABORES_GALLETA, varios: true } },
       { id: 'brownie', nombre: 'Brownie', precios: { u: 65 } },
       { id: 'cheesecake', nombre: 'Rebanada de cheesecake vasco', corto: 'Cheesecake vasco', precios: { u: 95 } }
     ] }
