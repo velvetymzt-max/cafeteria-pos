@@ -20,7 +20,7 @@ var Ticket = (function () {
     venta.items.forEach(function (it) {
       add({ t: it.cantidad + ' ' + it.nombre, der: dinero(it.precio * it.cantidad), tam: 22, negrita: true });
       var det = [it.tamanoTexto, it.opcion].filter(Boolean).join(' · ');
-      if (det) add({ t: det, tam: 19, sangria: 22 });
+      if (det) add({ t: det, tam: 22, negrita: true, sangria: 22 });
       if (it.cantidad > 1) add({ t: it.cantidad + ' x ' + dinero(it.precio), tam: 19, sangria: 22 });
       it.extras.forEach(function (e) {
         add({ t: '+ ' + e.nombre, der: dinero(e.precio * it.cantidad), tam: 20, sangria: 22 });
