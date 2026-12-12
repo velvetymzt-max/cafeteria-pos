@@ -66,7 +66,7 @@ var MENU = {
   ],
   extras: [
     { id: 'shot', nombre: 'Shot de café', precio: 15 },
-    { id: 'vegetal', nombre: 'Leche vegetal', precio: 15 },
+    { id: 'vegetal', nombre: 'Leche vegetal', precio: 15, tipos: ['Avena', 'Coco'] },
     { id: 'deslactosada', nombre: 'Leche deslactosada', precio: 5 },
     { id: 'topping', nombre: 'Topping extra', precio: 15 },
     { id: 'coldfoam', nombre: 'Cold foam', precio: 15 },

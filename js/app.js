@@ -59,8 +59,22 @@
       tamano: previo ? previo.tamano : (tamanos.length === 1 ? tamanos[0] : null),
       opcion: previo ? previo.opcion : null,
       extras: previo ? previo.extras.map(function (e) { return e.id; }) : [],
+      tipos: {},
       cantidad: previo ? previo.cantidad : 1
     };
+    if (previo) previo.extras.forEach(function (e) { if (e.tipo) sel.tipos[e.id] = e.tipo; });
+    // Extras que piden elegir un tipo (ej. Leche vegetal: Avena / Coco).
+    function extrasConTipo() {
+      return MENU.extras.filter(function (e) { return e.tipos && sel.extras.indexOf(e.id) >= 0; });
+    }
+    function pintarTipos() {
+      if (!$('mTipos')) return;
+      $('mTipos').innerHTML = extrasConTipo().map(function (e) {
+        return '<h4>' + esc(e.nombre) + '</h4><div class="opciones" data-ext="' + e.id + '">' + e.tipos.map(function (t) {
+          return '<button data-v="' + esc(t) + '" class="' + (sel.tipos[e.id] === t ? 'sel' : '') + '">' + esc(t) + '</button>';
+        }).join('') + '</div>';
+      }).join('');
+    }
     var h = '<h3>' + esc(p.nombre) + '</h3>' + (p.detalle ? '<div>' + esc(p.detalle) + '</div>' : '');
     if (tamanos.length > 1 || tamanos[0] !== 'u') {
       h += '<h4>Tamaño</h4><div class="opciones" id="mTam">' + tamanos.map(function (k) {
@@ -75,7 +89,7 @@
     if (cat.bebida) {
       h += '<h4>Extras</h4><div class="opciones" id="mExt">' + MENU.extras.map(function (e) {
         return '<button data-v="' + e.id + '" class="' + (sel.extras.indexOf(e.id) >= 0 ? 'sel' : '') + '">' + esc(e.nombre) + '<small>' + (e.precio ? '+' + dinero(e.precio) : 'sin costo') + '</small></button>';
-      }).join('') + '</div>';
+      }).join('') + '</div><div id="mTipos"></div>';
     }
     h += '<h4>Nota (opcional)</h4><textarea id="mNota" class="campo" maxlength="80" placeholder="Ej. que no esté muy caliente">' + (previo && previo.nota ? esc(previo.nota) : '') + '</textarea>';
     h += '<h4>Cantidad</h4><div class="cantidad"><button id="mMenos">-</button><span id="mCant">' + sel.cantidad + '</span><button id="mMas">+</button></div>';
@@ -89,8 +103,9 @@
         var b = e.target.closest('button'); if (!b) return;
         if (attr === 'extras') {
           var i = sel.extras.indexOf(b.dataset.v);
-          if (i >= 0) sel.extras.splice(i, 1); else sel.extras.push(b.dataset.v);
+          if (i >= 0) { sel.extras.splice(i, 1); delete sel.tipos[b.dataset.v]; } else sel.extras.push(b.dataset.v);
           b.classList.toggle('sel');
+          pintarTipos();
         } else {
           sel[attr] = b.dataset.v;
           [].forEach.call($(cont).children, function (x) { x.classList.toggle('sel', x === b); });
@@ -99,17 +114,32 @@
       };
     }
     marcar('mTam', 'tamano'); marcar('mOpc', 'opcion'); marcar('mExt', 'extras');
+    pintarTipos();
+    if ($('mTipos')) $('mTipos').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var cont = b.parentNode;
+      sel.tipos[cont.dataset.ext] = b.dataset.v;
+      [].forEach.call(cont.children, function (x) { x.classList.toggle('sel', x === b); });
+      $('mError').textContent = '';
+    };
     $('mMenos').onclick = function () { if (sel.cantidad > 1) $('mCant').textContent = --sel.cantidad; };
     $('mMas').onclick = function () { $('mCant').textContent = ++sel.cantidad; };
     $('mCancelar').onclick = cerrarModal;
     $('mAgregar').onclick = function () {
       if (!sel.tamano) { $('mError').textContent = 'Elige el tamaño.'; return; }
       if (p.opcion && !sel.opcion) { $('mError').textContent = 'Elige el ' + p.opcion.nombre.toLowerCase() + '.'; return; }
+      var faltaTipo = extrasConTipo().filter(function (e) { return !sel.tipos[e.id]; })[0];
+      if (faltaTipo) { $('mError').textContent = 'Elige el tipo de ' + faltaTipo.nombre.toLowerCase() + '.'; return; }
       var item = {
         pid: p.id, nombre: p.nombre, tamano: sel.tamano, tamanoTexto: TAMANOS[sel.tamano],
         opcion: sel.opcion, precio: p.precios[sel.tamano], cantidad: sel.cantidad,
         extras: MENU.extras.filter(function (e) { return sel.extras.indexOf(e.id) >= 0; })
-          .map(function (e) { return { id: e.id, nombre: e.nombre, precio: e.precio }; }),
+          .map(function (e) {
+            var t = sel.tipos[e.id];
+            var x = { id: e.id, nombre: e.nombre + (t ? ' (' + t + ')' : ''), precio: e.precio };
+            if (t) x.tipo = t;
+            return x;
+          }),
         nota: $('mNota').value.trim()
       };
       if (previo) estado.pedido[indice] = item; else estado.pedido.push(item);
