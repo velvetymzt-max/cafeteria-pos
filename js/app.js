@@ -209,7 +209,23 @@
   }
 
   // ---------- Pedido ----------
+  // La orden en curso se guarda en el aparato para no perderla si se cierra la app.
+  var CLAVE_PEDIDO = 'velvety-pedido-en-curso';
+  function guardarPedido() {
+    try {
+      if (estado.pedido.length) localStorage.setItem(CLAVE_PEDIDO, JSON.stringify(estado.pedido));
+      else localStorage.removeItem(CLAVE_PEDIDO);
+    } catch (e) { /* sin espacio o bloqueado: se sigue sin guardar */ }
+  }
+  function recuperarPedido() {
+    try {
+      var g = JSON.parse(localStorage.getItem(CLAVE_PEDIDO) || '[]');
+      if (Array.isArray(g) && g.length) { estado.pedido = g; return true; }
+    } catch (e) { localStorage.removeItem(CLAVE_PEDIDO); }
+    return false;
+  }
   function pintarPedido() {
+    guardarPedido();
     var L = estado.pedido;
     if (!L.length) $('lineas').innerHTML = '<div class="vacio">Toca un producto para agregarlo</div>';
     else $('lineas').innerHTML = L.map(function (it, i) {
@@ -358,7 +374,9 @@
 
   $('modal').onclick = function (e) { if (e.target === $('modal')) cerrarModal(); };
 
+  var recuperado = recuperarPedido();
   pintarCategorias(); pintarProductos(); pintarPedido();
+  if (recuperado) aviso('Se recuperó la orden que estaba en curso.', 4000);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();
