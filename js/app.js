@@ -224,7 +224,7 @@
         '<div class="botones"><button data-ed="' + i + '">Cambiar</button><button data-del="' + i + '">Quitar</button></div></div>';
     }).join('');
     var t = dinero(totalPedido());
-    $('totalPedido').textContent = t; $('resumenMovil').textContent = t + ' (' + L.length + ')';
+    $('totalPedido').textContent = t;
     $('btnCobrar').disabled = !L.length; $('btnVaciar').disabled = !L.length;
   }
   $('lineas').onclick = function (e) {
@@ -235,7 +235,6 @@
   $('btnVaciar').onclick = function () {
     if (confirm('¿Vaciar todo el pedido?')) { estado.pedido = []; pintarPedido(); }
   };
-  $('btnVerPedido').onclick = function () { $('panelPedido').scrollIntoView({ behavior: 'smooth' }); };
 
   // ---------- Cobro ----------
   $('btnCobrar').onclick = function () {
